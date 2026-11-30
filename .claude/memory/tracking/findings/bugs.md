@@ -48,7 +48,7 @@ Status: FIXED 2026-10-26
 
 ## BG-012
 `npm audit` in ui-angular: transitive `undici` 7.0.0-7.30.0 (high, EventSource DoS) via direct devDependency `@angular/build` ^21.2.28 (moderate). Dev tooling only, not in the browser bundle. Only fix is `npm audit fix --force` -> `@angular/build@22` (breaking major).
-Status: DEFERRED 2026-10-26 (revisit on Angular 22 upgrade)
+Status: FIXED 2026-11-30 (Angular 22.3.0 upgrade, FE-001; `npm audit` reports 0 vulnerabilities)
 
 ## BG-013
 (RV-003, high) Stored/reflected XSS in the HTMX chat UI. Server: `ui_routes.py:65` `mistune.html()` rendered with `| safe` in `message_list.html:12`, table cells at `ui_routes.py:45` unescaped (mistune default escape setting NOT verified). Client: `chat.js:102-115` `jsonBlockToTable` and `marked.parse` into innerHTML with no sanitiser; `chat.js:147` tool name and `chat.js:205-207` tool name/args unescaped (a prompt-injected tool call can forge the confirm dialog). Related bug: `message_list.html:9` matches role `ai` but `sessions.py` emits `assistant`, so AI messages vanish on history reload and the server XSS path is dead until that is fixed (fix escaping first).
@@ -179,3 +179,7 @@ Status: PARTIAL 2026-11-30. Done: data-loader returns code 2 with a message on l
 ## BG-044
 (RV-008, low) Tracking audit discrepancies: todo.md bugs DONE count (18 vs 17) and archive row (26 vs 38) wrong; BG-041 finding and item stale or overclaiming; BG-036 won't-do reasons off-target; BG-039 had two Status lines; items archived at 29 not 30; item lists newest-first not ID-sorted, items files lack some empty sections; commit message says BG-034..041 although BG-035/037/038 closed earlier.
 Status: FIXED 2026-11-30 (counts, BG-041/036/039 text corrected). Not fixed: ID sort order, empty sections, early archive and commit wording (history, harmless).
+
+## BG-045
+(Angular 22 upgrade, low) Dart Sass warns that `@import` in ui-angular/src/styles.scss is deprecated (removed in Dart Sass 3.0). The imports compose Bootstrap 5.3's own partials, which Bootstrap still documents with `@import`.
+Status: WONT-DO 2026-11-30 (warning only; the fix is upstream in Bootstrap 6, and an `@use` rewrite risks unverified visual changes; revisit when moving to Bootstrap 6 or Dart Sass 3)

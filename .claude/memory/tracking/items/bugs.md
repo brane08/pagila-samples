@@ -7,9 +7,10 @@
 ## BACKLOG
 
 ## DEFERRED
-- DEFERRED: ui-angular npm audit: undici via @angular/build, dev-only, fix needs Angular 22 major bump (see findings/bugs.md#BG-012) | logged: 2026-10-26 | started: - | closed: - | revisit: Angular 22 upgrade
 
 ## DONE
+- WONT-DO: Sass `@import` deprecation warnings in styles.scss (Bootstrap 5 partials; revisit with Bootstrap 6 / Dart Sass 3) (see findings/bugs.md#BG-045) | logged: 2026-11-30 | started: - | closed: 2026-11-30
+- DONE: ui-angular npm audit (undici via @angular/build) cleared by the Angular 22.3.0 upgrade; npm audit 0 vulnerabilities (see findings/bugs.md#BG-012) | logged: 2026-10-26 | started: 2026-11-30 | closed: 2026-11-30
 - DONE: RV-008 fixes: nested table-token strip loops until clean (see findings/bugs.md#BG-042) | logged: 2026-11-30 | started: 2026-11-30 | closed: 2026-11-30
 - DONE: RV-008 tracking audit: counts and BG-036/039/041 text corrected (see findings/bugs.md#BG-044) | logged: 2026-11-30 | started: 2026-11-30 | closed: 2026-11-30
 - DONE: test quality: conftest DB setup only for DB-backed modules, vacuous tests fixed, real-graph tests for give-up/clarify/short-reply/refusal/dangling repair (test_agent_graph 13 pass; api+graph+resilience 130) (see findings/bugs.md#BG-039) | logged: 2026-10-28 | started: 2026-10-28 | closed: 2026-11-30

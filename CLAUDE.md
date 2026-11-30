@@ -70,7 +70,7 @@ ln -s "${PROJ}/.claude/memory" "$SYS_MEM"
 | `data-loader` | Java 25 | Ebean ORM + HikariCP | Standalone CLI to additively expand table data (e.g. `actor`) in `sakila`, plus slow-query showcase demos (N+1, missing index); no Quarkus/CDI |
 | `quarkus-htmx` | Java 25 | Quarkus + Hibernate (default) + HTMX + Qute | JSON REST at `/rest/*`, server-rendered HTML at `/ui/*`, port 8001. ORM switchable to Ebean manually (see pom comment, `orm-ebean/`) |
 | `go-web` | Go | Gin | Minimal REST API (`NewRouter()` + tests in `web/server_test.go`) |
-| `ui-angular` | TypeScript | Angular 21 | Film browser SPA; toolbar button opens the genai-assistant HTMX UI |
+| `ui-angular` | TypeScript | Angular 22 | Film browser SPA; toolbar button opens the genai-assistant HTMX UI |
 | `genai-assistant` | Python 3.13 | FastAPI + LangGraph + MCP | AI agent backend |
 
 ---
@@ -81,7 +81,7 @@ ln -s "${PROJ}/.claude/memory" "$SYS_MEM"
 - Quarkus: 3.39.3
 - Ebean: 19.5.0
 - Hibernate: 7.4.7.Final
-- Angular: 21 (with signals, OnPush, `rxResource`)
+- Angular: 22.3 (with signals, OnPush, `rxResource`), TypeScript 6.0
 - Python: 3.13 (pyproject.toml `requires-python = ">=3.11,<3.14"`)
 
 ---
@@ -304,5 +304,5 @@ All originally planned features are complete:
 6. **Angular unit tests** ✅ — Karma/Jasmine specs for actors/stores/customers/films services and card components
 7. **Customer detail card** ✅ — `GET /rest/rentals/@customers/{id}` + Angular card component
 
-**Next options:** see `.claude/memory/tracking/todo.md` (open: quarkus-htmx `-Pintegration` REST tests TS-002,
-Playwright rerun TS-004, data-loader/go-web tests TS-005/006, local DB schema apply BG-034, Angular 22 FE-001).
+**Next options:** see `.claude/memory/tracking/todo.md` (open: genai MCP per-call subprocess/`aclose` check OR-312 and
+`DB_*` env into MCP children BG-041/043; go-web tests TS-006 written but unrun; Sass `@import` warnings in `styles.scss` are accepted, BG-045).

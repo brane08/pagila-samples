@@ -5,8 +5,8 @@ Counts per state and last-updated date per item file. No items here. Findings in
 | File | DOING | BLOCKED | PARTIAL | PENDING | BACKLOG | DEFERRED | DONE | Last updated |
 |---|---|---|---|---|---|---|---|---|
 | items/design.md | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2026-10-28 |
-| items/feature.md | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2026-10-28 |
-| items/bugs.md | 0 | 0 | 2 | 0 | 0 | 1 | 19 | 2026-11-30 |
+| items/feature.md | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2026-11-30 |
+| items/bugs.md | 0 | 0 | 2 | 0 | 0 | 0 | 21 | 2026-11-30 |
 | items/tests.md | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 2026-11-30 |
 | items/archive.md | - | - | - | - | - | - | 38 | 2026-11-30 |
 
