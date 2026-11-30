@@ -1,7 +1,9 @@
 import os
+from urllib.parse import quote
 
 import asyncpg
 from dotenv import load_dotenv
+from psycopg.conninfo import make_conninfo
 from psycopg_pool import AsyncConnectionPool
 
 load_dotenv()
@@ -16,16 +18,16 @@ def _pg_url() -> str:
     host = os.getenv("DB_HOST", "localhost")
     port = os.getenv("DB_PORT", "5432")
     name = os.getenv("DB_NAME", "sakila")
-    return f"postgresql://{user}:{password}@{host}:{port}/{name}"
+    return f"postgresql://{quote(user, safe='')}:{quote(password, safe='')}@{host}:{port}/{quote(name, safe='')}"
 
 
 def _pg_conninfo() -> str:
-    return (
-        f"host={os.getenv('DB_HOST', 'localhost')} "
-        f"port={os.getenv('DB_PORT', '5432')} "
-        f"dbname={os.getenv('DB_NAME', 'sakila')} "
-        f"user={os.getenv('DB_USER', 'postgres')} "
-        f"password={os.getenv('DB_PASSWORD', 'password')}"
+    return make_conninfo(
+        host=os.getenv("DB_HOST", "localhost"),
+        port=os.getenv("DB_PORT", "5432"),
+        dbname=os.getenv("DB_NAME", "sakila"),
+        user=os.getenv("DB_USER", "postgres"),
+        password=os.getenv("DB_PASSWORD", "password"),
     )
 
 
@@ -54,12 +56,6 @@ def get_asyncpg_pool() -> asyncpg.Pool:
     if _asyncpg_pool is None:
         raise RuntimeError("asyncpg pool not initialized — call init_asyncpg_pool() first")
     return _asyncpg_pool
-
-
-def get_psycopg_pool() -> AsyncConnectionPool:
-    if _psycopg_pool is None:
-        raise RuntimeError("psycopg pool not initialized — call init_psycopg_pool() first")
-    return _psycopg_pool
 
 
 async def close_pools() -> None:

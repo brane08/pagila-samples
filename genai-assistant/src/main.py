@@ -219,6 +219,12 @@ async def chat(request: ChatRequest):
         raise HTTPException(status_code=409, detail={"message": "Another request is running on this thread"})
     try:
         async with lock:
+            recheck = await _pending_tool_calls(config)
+            if recheck is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail=_pending_detail("A tool call is awaiting confirmation on this thread", recheck),
+                )
             result = await agent_app.ainvoke(
                 {"messages": [HumanMessage(content=request.message)], "user_id": request.user_id},
                 config=config,
@@ -266,7 +272,7 @@ async def _stream_agent_events(input_or_command, config: dict, confirm_id: str |
         try:
             pending = await _pending_tool_calls(config)
             is_confirm = isinstance(input_or_command, Command)
-            if is_confirm and (pending is None or (confirm_id and confirm_id != _confirm_id(pending))):
+            if is_confirm and (pending is None or confirm_id != _confirm_id(pending)):
                 await queue.put(f"data: {json.dumps({'type': 'error', 'message': 'That approval is no longer pending.', 'code': 'stale_confirm'})}\n\n")
             elif not is_confirm and pending is not None:
                 await queue.put(f"data: {json.dumps({'type': 'error', 'message': 'A tool call is awaiting your confirmation.', 'code': 'pending'})}\n\n")
@@ -373,7 +379,7 @@ async def chat_confirm_stream(thread_id: ThreadId, body: ConfirmRequest):
     if not interrupts:
         raise HTTPException(status_code=409, detail="No tool call is awaiting confirmation on this thread")
     pending = _calls_of(interrupts)
-    if body.confirm_id and body.confirm_id != _confirm_id(pending):
+    if body.confirm_id != _confirm_id(pending):
         raise HTTPException(
             status_code=409,
             detail=_pending_detail("That approval is stale; a different tool call is now pending", pending),

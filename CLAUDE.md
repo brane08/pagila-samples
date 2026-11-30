@@ -69,7 +69,7 @@ ln -s "${PROJ}/.claude/memory" "$SYS_MEM"
 | `data-hibernate` | Java 25 | Hibernate 7.4 | Parallel entity set |
 | `data-loader` | Java 25 | Ebean ORM + HikariCP | Standalone CLI to additively expand table data (e.g. `actor`) in `sakila`, plus slow-query showcase demos (N+1, missing index); no Quarkus/CDI |
 | `quarkus-htmx` | Java 25 | Quarkus + Hibernate (default) + HTMX + Qute | JSON REST at `/rest/*`, server-rendered HTML at `/ui/*`, port 8001. ORM switchable to Ebean manually (see pom comment, `orm-ebean/`) |
-| `go-web` | Go | stdlib net/http | Minimal REST API |
+| `go-web` | Go | Gin | Minimal REST API (`NewRouter()` + tests in `web/server_test.go`) |
 | `ui-angular` | TypeScript | Angular 21 | Film browser SPA; toolbar button opens the genai-assistant HTMX UI |
 | `genai-assistant` | Python 3.13 | FastAPI + LangGraph + MCP | AI agent backend |
 
@@ -161,7 +161,7 @@ the app must run as a **single worker** (it refuses to start with `WEB_CONCURREN
 `build_agent` wires the MCP client and Postgres checkpointer; `build_graph(tools, checkpointer, chat_model=…)`
 compiles the graph and is what the integration tests use (scripted model + `InMemorySaver`).
 
-**MCP servers** (`film_server.py`, `store_server.py`) are spawned as child processes over
+**MCP servers** (`film_server.py`, `store_server.py`, `analytics_server.py`) are spawned as child processes over
 stdio at startup. Each has its own asyncpg pool. The backend serves its own HTMX chat and
 analytics UI at `http://localhost:8000/ui`. The Angular toolbar button (smart_toy icon) opens it in a new tab
 (`Constants.ASSISTANT_UI_URL`).

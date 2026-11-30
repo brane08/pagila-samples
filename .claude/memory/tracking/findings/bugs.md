@@ -136,7 +136,7 @@ Status: FIXED 2026-10-28
 
 ## BG-034
 (RV-006, low) database/schema.sql changes (language ALTER in a DO block, user_preferences store FK NOT VALID) are not applied to the local DB; there is no migration tool, so nothing verifies them.
-Status: OPEN
+Status: FIXED 2026-11-30 (schema.sql applied to local sakila; language.name varchar(20), user_preferences FK present, no null rating_txt)
 
 ## BG-035
 (RV-006, low) Tracking drift: BG-024 text said the integration test was open, todo.md "Other logs" ranges stale (RV-001..002, DC-001..002), decisions out of order, bugs DONE past the archive threshold.
@@ -144,7 +144,7 @@ Status: FIXED 2026-10-28
 
 ## BG-036
 (RV-006, low) Skips recorded only in item text: film.rating cast, `;` in filter values, user_preferences owner/migration (BG-021); RV-004 OR-006/OR-012 (provider message-ordering strictness, plausible only, never verified) have no disposition.
-Status: OPEN
+Status: WONT-DO 2026-11-30 (low value, accepted risk: film.rating cast kept in film_server (rating_txt is only the Java entity column); `;` is the FIQL AND separator so it cannot appear in filter values, a documented limitation; no owner/migration tool in this demo repo; OR-006/OR-012 never verified, not attempted)
 
 ## BG-037
 (RV-007 OR-301/304/308/310/313, med) Async lifecycle after the BG-029 redesign: shutdown does not cancel/await detached `_run_tasks` or `_reindex_task` before closing the MCP client and pools (an in-flight resume can fail mid-tool and the approval returns); `/admin/reindex` still imports `rag` (FastEmbed load) and builds PGVector on the event loop; a detached run has no overall timeout and holds the thread lock (409s until restart); `_thread_lock` entries created on 409 paths are never evicted (unauthenticated growth via random ids); the single-worker guard only reads `WEB_CONCURRENCY`, not `--workers`.
@@ -156,12 +156,26 @@ Status: FIXED 2026-10-28 (REFUSAL_MESSAGE excluded from `_is_question`, validate
 
 ## BG-039
 (RV-007 OR-305/314/315, med) Test quality: conftest autouse fixture connects asyncpg and imports film_server/rag (FastEmbed) for every test, so the "no DB" suites need a live Postgres and the model cache; several tests are vacuous (stream-reset warning path with empty final state, save_prefs invalid-email test, an `or sorted(...)` assertion); endpoint tests use a MagicMock agent so confirm/_resume_command with real Interrupt ids, the auto-reject loop, give-up routing, clarify→END, `_repair_dangling` across a cancelled turn, the `_is_question` bypass and cross-turn counters are never run against a compiled graph.
-Status: PARTIAL 2026-10-28. Done: OR-305 (conftest DB setup only for the 6 DB-backed modules), unit tests for refusal bypass, counter reset, delete 409, lock probe. Left: OR-314 vacuous tests, OR-315 real-graph coverage.
+History: PARTIAL 2026-10-28. Done: OR-305 (conftest DB setup only for the 6 DB-backed modules), unit tests for refusal bypass, counter reset, delete 409, lock probe. 2026-11-30: OR-314 done (save_prefs invalid-email test uses real user statements, `or sorted` assertion exact, stream reset test asserts the warning suffix; genai api/graph/resilience 125 pass). OR-315 done: test_agent_graph.py (13 pass) now also covers give-up after two failing tool rounds, clarify→END dropping the tool-call draft, short-reply bypass, refusal-then-short-reply still classified, dangling tool_call repair; confirm/auto-reject covered by approve/reject/auto-approve tests and test_api.
+Status: FIXED 2026-11-30
 
 ## BG-040
 (RV-007 OR-306/307/311/316, low-med) Guards still soft: JSON `DELETE /sessions/{id}` has no in-flight guard and the UI delete guard is check-then-act; `confirm_id` is optional so a client without it approves whatever is pending; chat.js re-enables the input after a 409-with-card or a silently closed stream (and does not restore the card); `/chat` checks pending outside the lock, drops the model's answer after a successful auto-reject, and `tool_calls_made` spans the whole thread.
-Status: PARTIAL 2026-10-28. Done: OR-306 (JSON DELETE returns 409 while a run holds the thread), OR-311 (input stays disabled with the card after a 409; a silently closed stream restores the card). Left: OR-307 optional confirm_id, OR-316 /chat lock re-check and answer drop.
+History: PARTIAL 2026-10-28. Done: OR-306 (JSON DELETE returns 409 while a run holds the thread), OR-311 (input stays disabled with the card after a 409; a silently closed stream restores the card). 2026-11-30: OR-307 done (confirm_id required, 422 if missing; genai api/graph/resilience tests 124 pass). OR-316 lock re-check done (genai api/graph/resilience tests 125 pass). Won't fix: /chat answer drop after auto-reject (documented 409 contract), tool_calls_made spanning the thread.
+Status: FIXED 2026-11-30
 
 ## BG-041
 (RV-007 OR-312/317/318/319/320, low) Misc: MCP tools may spawn a new stdio subprocess per call (adapter 0.2, unverified) and `mcp_client.aclose()` may not exist; MCP server commands are cwd-relative (`src/*_server.py`); table-token swap-back can splice markup into an attribute (`[x](PAGILATABLETOKEN0)`, layout only) and http(s) links still allow click exfiltration; `db.py` does not URL-quote credentials (rag.py does); dead code (`_has_pending_interrupt`, `get_psycopg_pool`, `_reindex_task`, conftest `analytics_server._engine`) and CLAUDE.md says two MCP servers each with its own pool.
-Status: PARTIAL 2026-10-28. Done: `_has_pending_interrupt` removed. Left: OR-312 MCP per-call subprocess (needs venv check), OR-317, OR-318, OR-319, remaining dead code, CLAUDE.md MCP wording.
+Status: PARTIAL 2026-11-30. Done: `_has_pending_interrupt` removed; MCP servers launched with sys.executable + absolute paths (OR-317); db.py quotes credentials via urllib quote / psycopg make_conninfo (OR-319); dead `get_psycopg_pool` removed (genai api/graph/resilience 130 pass; live MCP startup not exercised). OR-318 done (literal token stripped from model text, only the standalone `<p>token</p>` is swapped, JS uses function replacement; genai ui/api/graph/resilience 148 pass). CLAUDE.md MCP wording (three servers) and go-web (Gin) wording fixed 2026-11-30. OR-318 link half done 2026-11-30: model links render as non-clickable `text (url)` in mistune and marked (genai ui/api/graph/resilience 150 pass; chat.js not browser-tested). Left: OR-312 MCP per-call subprocess/aclose check (genai .venv denied by permissions). conftest `analytics_server._engine` leftover removed 2026-11-30.
+
+## BG-042
+(RV-008, low) Literal-token strip in `render_ai_message` / `finalizeMessage` was single-pass: `PAGILATABLEPAGILATABLETOKENTOKEN0` re-formed a token after the strip and could place table 0 in the wrong paragraph.
+Status: FIXED 2026-11-30 (strip loops until no token remains in ui_routes.py and chat.js; test_nested_token_does_not_reform_after_strip; genai ui/api/graph/resilience 150 pass)
+
+## BG-043
+(RV-008, low/info) Left from the review: `confirm_id` null (stale cached JS) gives a vague "Request failed (HTTP 422)" in chat.js then recovers via restorePendingCard; confirm tests in test_api.py only use `_confirm_id([])` and never cover a non-empty call list or a mismatch at the endpoint pre-check; `test_chat_rechecks_pending_under_lock` depends on aget_state being called exactly twice; data-loader `loader.load` exceptions surface as a stack trace not a return code, `--table --count 5` reads `--count` as the table; Rentals 404 test uses id 2147483647 (breaks only if such a customer exists); DB_* set only in the parent env (not `.env`) do not reach MCP child processes.
+Status: PARTIAL 2026-11-30. Done: data-loader returns code 2 with a message on loader/DB failure and treats a flag followed by a flag as missing (DataLoaderAppTest 10 + ActorLoaderTest 7 pass); chat.js shows validation messages for 422 (not browser-tested). Review claim on confirm tests was partly wrong: test_stale_confirm_id_is_rejected / test_matching_confirm_id_is_accepted already cover a non-empty call list and endpoint mismatch. Lock-recheck test no longer depends on an exact aget_state call count (test_api 108 pass). Left: DB_* env into MCP children (needs adapter `env` check, venv denied); Rentals id fragility (accepted).
+
+## BG-044
+(RV-008, low) Tracking audit discrepancies: todo.md bugs DONE count (18 vs 17) and archive row (26 vs 38) wrong; BG-041 finding and item stale or overclaiming; BG-036 won't-do reasons off-target; BG-039 had two Status lines; items archived at 29 not 30; item lists newest-first not ID-sorted, items files lack some empty sections; commit message says BG-034..041 although BG-035/037/038 closed earlier.
+Status: FIXED 2026-11-30 (counts, BG-041/036/039 text corrected). Not fixed: ID sort order, empty sections, early archive and commit wording (history, harmless).

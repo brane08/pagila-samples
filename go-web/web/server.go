@@ -8,13 +8,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func StartServer(port int) {
-	log.Printf("Starting server on port %d", port)
+func NewRouter() *gin.Engine {
 	r := gin.Default()
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"message": "pong",
 		})
 	})
-	r.Run(":" + strconv.Itoa(port))
+	return r
+}
+
+func StartServer(port int) {
+	log.Printf("Starting server on port %d", port)
+	if err := NewRouter().Run(":" + strconv.Itoa(port)); err != nil {
+		log.Fatalf("server failed: %v", err)
+	}
 }

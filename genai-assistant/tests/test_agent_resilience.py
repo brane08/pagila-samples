@@ -60,8 +60,8 @@ class TestRepairDangling:
         done = ToolMessage(content="ok", tool_call_id="1", name="t")
         out = agent._repair_dangling([self._ai("1", "2"), done, HumanMessage(content="x")])
         ids = [m.tool_call_id for m in out if isinstance(m, ToolMessage)]
-        assert ids == ["1", "2"] or sorted(ids) == ["1", "2"]
-        assert len(ids) == 2
+        assert ids == ["2", "1"]  # synthetic result for the missing id goes right after the AI message
+        assert "cancel" in out[1].content.lower()
 
     def test_complete_history_unchanged(self):
         msgs = [HumanMessage(content="q"), self._ai("1"),

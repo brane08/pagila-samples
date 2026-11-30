@@ -60,8 +60,15 @@ async def search_films(title: str) -> str:
     return '{"title": "Jaws", "rating": "PG"}'
 
 
-def _tool_call_msg(title="Jaws"):
-    return AIMessage(content="", tool_calls=[{"name": "search_films", "args": {"title": title}, "id": "call-1"}])
+@tool
+async def broken_films(title: str) -> str:
+    """Always fails with an error payload."""
+    TOOL_RUNS.append(f"broken:{title}")
+    return '{"error": "db down"}'
+
+
+def _tool_call_msg(title="Jaws", call_id="call-1", name="search_films"):
+    return AIMessage(content="", tool_calls=[{"name": name, "args": {"title": title}, "id": call_id}])
 
 
 @pytest.fixture
@@ -180,6 +187,73 @@ async def test_off_topic_message_is_refused_without_calling_the_model(env):
 
     assert "Sakila" in result["messages"][-1].content
     assert model.seen == []
+
+
+@pytest.mark.asyncio
+async def test_two_failing_tool_rounds_end_with_give_up_message(env, monkeypatch):
+    monkeypatch.setenv("AUTO_APPROVE_TOOLS", "broken_films")
+    script = [_tool_call_msg(call_id="c1", name="broken_films"), _tool_call_msg(call_id="c2", name="broken_films"),
+              AIMessage(content="never reached")]
+    model = ScriptedModel(script=list(script))
+    graph = agent.build_graph([broken_films], InMemorySaver(), chat_model=model)
+    result = await graph.ainvoke(_ask(), _cfg("giveup"))
+
+    assert result["messages"][-1].content == agent.GIVE_UP_MESSAGE
+    assert TOOL_RUNS == ["broken:Jaws", "broken:Jaws"]
+    assert len(model.seen) == 2
+    assert result["tool_retry_count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_clarification_ends_turn_and_drops_the_tool_call_draft(env):
+    graph, _, stubs = env([_tool_call_msg(title=""), AIMessage(content="unused")])
+    stubs["clarification_classifier"].results = [
+        agent.ClarificationCheck(needs_clarification=True, question="Which film do you mean?")]
+    result = await graph.ainvoke(_ask("look up a film"), _cfg("clar"))
+
+    assert "__interrupt__" not in result
+    assert result["messages"][-1].content == "Which film do you mean?"
+    assert not any(isinstance(m, AIMessage) and m.tool_calls for m in result["messages"])
+    assert TOOL_RUNS == []
+
+
+@pytest.mark.asyncio
+async def test_short_answer_to_assistant_question_skips_topic_check(env):
+    graph, _, stubs = env([AIMessage(content="Which store do you mean?"), AIMessage(content="Store 2 has 3 films.")])
+    await graph.ainvoke(_ask("how many films are in stock"), _cfg("short1"))
+    result = await graph.ainvoke(_ask("store 2"), _cfg("short1"))
+
+    assert result["messages"][-1].content == "Store 2 has 3 films."
+    assert stubs["classifier"].calls == 1  # only the first message was classified
+
+
+@pytest.mark.asyncio
+async def test_short_reply_after_refusal_is_still_classified(env):
+    graph, model, stubs = env([])
+    stubs["classifier"].results = [agent.TopicCheck(relevant=False)]
+    await graph.ainvoke(_ask("write me a poem"), _cfg("refuse1"))
+    result = await graph.ainvoke(_ask("yes please"), _cfg("refuse1"))
+
+    assert stubs["classifier"].calls == 2
+    assert result["messages"][-1].content == agent.REFUSAL_MESSAGE
+    assert model.seen == []
+
+
+@pytest.mark.asyncio
+async def test_dangling_tool_call_from_a_cancelled_turn_is_repaired_for_the_model(env):
+    graph, model, _ = env([AIMessage(content="Back on track.")])
+    dangling = _tool_call_msg(call_id="lost-1")
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="Tell me about Jaws"), dangling, HumanMessage(content="and Alien?")],
+         "user_id": "anonymous"},
+        _cfg("dangle"),
+    )
+
+    request = model.seen[0]
+    repaired = [m for m in request if isinstance(m, ToolMessage)]
+    assert [m.tool_call_id for m in repaired] == ["lost-1"]
+    assert "cancelled" in repaired[0].content.lower()
+    assert result["messages"][-1].content == "Back on track."
 
 
 @pytest.mark.asyncio

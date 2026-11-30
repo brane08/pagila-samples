@@ -125,22 +125,32 @@ GROUP BY i.store_id, cu.customer_id, cu.first_name, cu.last_name, cu.email;
 
 -- Film facet views for ORM-based queries (replaces raw SQL in FilmsRepository)
 
+-- Built from film + film_category (one row per film and category, only films with at least one actor, same as
+-- film_list) instead of film_list itself, whose per-film actor aggregation made these views time out on large
+-- film tables.
 CREATE OR REPLACE VIEW public.film_category_facet AS
-SELECT category AS key, COUNT(category)::int AS value
-FROM public.film_list
-GROUP BY category;
+SELECT c.name AS key, COUNT(*)::int AS value
+FROM public.film_category fc
+         JOIN public.category c ON c.category_id = fc.category_id
+         JOIN public.film f ON f.film_id = fc.film_id
+WHERE EXISTS (SELECT 1 FROM public.film_actor fa WHERE fa.film_id = f.film_id)
+GROUP BY c.name;
 
 CREATE OR REPLACE VIEW public.film_rating_facet AS
-SELECT rating_txt AS key, COUNT(rating_txt)::int AS value
-FROM public.film_list
-GROUP BY rating_txt;
+SELECT f.rating_txt AS key, COUNT(f.rating_txt)::int AS value
+FROM public.film f
+         JOIN public.film_category fc ON fc.film_id = f.film_id
+WHERE EXISTS (SELECT 1 FROM public.film_actor fa WHERE fa.film_id = f.film_id)
+GROUP BY f.rating_txt;
 
 CREATE OR REPLACE VIEW public.film_price_facet AS
 SELECT 1                                                                          AS id,
-       SUM(CASE WHEN price BETWEEN 0 AND 1 THEN 1 ELSE 0 END)::int               AS price_0_1,
-       SUM(CASE WHEN price BETWEEN 1 AND 3 THEN 1 ELSE 0 END)::int               AS price_1_3,
-       SUM(CASE WHEN price BETWEEN 3 AND 10 THEN 1 ELSE 0 END)::int              AS price_3_9
-FROM public.film_list;
+       SUM(CASE WHEN f.rental_rate BETWEEN 0 AND 1 THEN 1 ELSE 0 END)::int       AS price_0_1,
+       SUM(CASE WHEN f.rental_rate BETWEEN 1 AND 3 THEN 1 ELSE 0 END)::int       AS price_1_3,
+       SUM(CASE WHEN f.rental_rate BETWEEN 3 AND 10 THEN 1 ELSE 0 END)::int      AS price_3_9
+FROM public.film f
+         JOIN public.film_category fc ON fc.film_id = f.film_id
+WHERE EXISTS (SELECT 1 FROM public.film_actor fa WHERE fa.film_id = f.film_id);
 
 -- Patch: persistent user preferences for genai-assistant
 CREATE TABLE IF NOT EXISTS public.user_preferences (

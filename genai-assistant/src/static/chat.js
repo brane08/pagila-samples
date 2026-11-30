@@ -37,9 +37,11 @@ marked.use({
     },
     link(token) {
       const inner = this.parser.parseInline(token.tokens);
+      // Model-written links could lead a click to an attacker URL carrying data: show the target as plain text.
       const href = safeHref(token.href);
       if (!href) return inner;
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+      const shown = escapeHtml(href);
+      return inner === shown ? inner : `${inner} (${shown})`;
     },
     // Remote images auto-load and can exfiltrate data via the URL: show the alt text only.
     image(token) {
@@ -154,10 +156,13 @@ function jsonBlockToTable(text, tables) {
 
 function finalizeMessage(contentEl, rawText) {
   const tables = [];
-  let html = marked.parse(jsonBlockToTable(rawText, tables));
+  // A literal token in model output must not be mistaken for ours.
+  let cleanText = rawText;
+  while (cleanText.includes(TABLE_TOKEN)) cleanText = cleanText.split(TABLE_TOKEN).join("");
+  let html = marked.parse(jsonBlockToTable(cleanText, tables));
   tables.forEach((table, i) => {
-    const token = `${TABLE_TOKEN}${i}`;
-    html = html.replace(`<p>${token}</p>`, table).replace(token, table);
+    // Function replacement: table text may contain "$&"-style patterns. Only our standalone paragraph is swapped.
+    html = html.replace(`<p>${TABLE_TOKEN}${i}</p>`, () => table);
   });
   contentEl.innerHTML = html;
   scrollToBottom();
@@ -175,8 +180,9 @@ async function readStream(response, contentEl) {
       pendingErr.pending = true; // the card is shown and owns the input state
       throw pendingErr;
     }
-    const message = typeof detail === "string" ? detail : detail?.message;
-    throw new Error(message ?? `Request failed (HTTP ${response.status})`);
+    const validation = Array.isArray(detail) ? detail.map((d) => d?.msg).filter(Boolean).join("; ") : null;
+    const message = typeof detail === "string" ? detail : detail?.message ?? validation;
+    throw new Error(message || `Request failed (HTTP ${response.status})`);
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

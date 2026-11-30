@@ -1,6 +1,8 @@
 import logging
 import os
 import re
+import sys
+from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage, ToolMessage
@@ -626,22 +628,19 @@ def _after_review(state: AgentState) -> str:
 
 async def build_agent(psycopg_pool: AsyncConnectionPool, asyncpg_pool=None):
     """Build and return (compiled_graph, mcp_client). Call once at startup."""
+    # Absolute script paths and the running interpreter: independent of the cwd and of `uv` re-resolving deps.
+    src_dir = Path(__file__).resolve().parent
     client = MultiServerMCPClient({
-        "pagila_films": {
-            "command": "uv",
-            "args": ["run", "src/film_server.py"],
+        name: {
+            "command": sys.executable,
+            "args": [str(src_dir / script)],
             "transport": "stdio",
-        },
-        "pagila_stores": {
-            "command": "uv",
-            "args": ["run", "src/store_server.py"],
-            "transport": "stdio",
-        },
-        "pagila_analytics": {
-            "command": "uv",
-            "args": ["run", "src/analytics_server.py"],
-            "transport": "stdio",
-        },
+        }
+        for name, script in (
+            ("pagila_films", "film_server.py"),
+            ("pagila_stores", "store_server.py"),
+            ("pagila_analytics", "analytics_server.py"),
+        )
     })
 
     tools = await client.get_tools()

@@ -66,4 +66,4 @@ class ReindexStatus(BaseModel):
 
 class ConfirmRequest(BaseModel):
     approved: bool
-    confirm_id: str | None = Field(default=None, max_length=64)
+    confirm_id: str = Field(min_length=1, max_length=64)

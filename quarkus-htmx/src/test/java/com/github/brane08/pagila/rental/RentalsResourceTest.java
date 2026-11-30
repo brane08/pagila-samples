@@ -47,7 +47,7 @@ class RentalsResourceTest {
             .body("data.id", is(1))
             .body("data.name", notNullValue());
         given().urlEncodingEnabled(false)
-            .when().get("/rest/rentals/@customers/99999")
+            .when().get("/rest/rentals/@customers/2147483647")
             .then().statusCode(404);
     }
 }
