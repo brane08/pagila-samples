@@ -42,3 +42,9 @@
 - Outcome: 20 findings (0 high, 6 med, 14 low), bundled as BG-037..041. BG-037/038 fixed and BG-039..041 partly fixed the same day (OR-301..306, 308..311, 313 done). Verified OK: SSE payloads via json.dumps, bounded regexes, generic error text, atomic lock+task start, escaping, query_utils, store_id in SQL.
 - Not checked: nothing run; venv unreadable, so langchain-mcp-adapters behaviour (per-call stdio sessions, `aclose`) is unverified; ui-angular, Java modules, database SQL, test_film_server_helpers/test_ui_render/test_query_utils, DB-backed tool tests, analytics.html, pagila_tables.
 - Findings produced: BG-037..041.
+
+## RV-008 — Sonnet code review + Opus tracking audit of the tracked-items commit, 2026-11-30
+- Scope: 2 read-only sonnet subagents (genai-assistant Python/JS/tests; data-loader, go-web, schema.sql facet views, Rentals test) and 1 opus subagent (tracking items vs the diff, counts, wording). Opus used because the user asked for it.
+- Outcome: 1 med (facet views counted films without actors, TS-007 follow-up, fixed), 1 low fixed (BG-042 nested token strip), 15 audit discrepancies (BG-044: counts, stale BG-041/036/039 text fixed; sort order and missing sections left), 5 low/info left as BG-043. Verified OK: confirm_id binding, lock re-check, stream reset, db quoting, MCP paths, `_repair_dangling`, TS-004/005 claims.
+- Not checked: Go compile/tests; chat.js in a browser (XSS/innerHTML path); agent.py graph nodes beyond the diff; prefs extraction vs the changed test; langchain-mcp-adapters (venv denied); whether every film in a fresh DB has an actor.
+- Findings produced: BG-042..044, TS-007 follow-up.

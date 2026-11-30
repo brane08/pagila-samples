@@ -94,6 +94,12 @@ class TestRenderAiMessage:
         assert "cat" in result
         assert "<b>" not in result
 
+    def test_https_link_shown_as_text_not_clickable(self):
+        result = render_ai_message("[docs](https://evil.example/x?q=secret)")
+        assert "<a " not in result
+        assert "docs" in result
+        assert "https://evil.example/x?q=secret" in result
+
     def test_javascript_link_not_rendered_as_href(self):
         result = render_ai_message("[click](javascript:alert(1))")
         assert 'href="javascript:' not in result
@@ -129,6 +135,22 @@ class TestRenderAiMessage:
         result = render_ai_message(text)
         assert "<table" in result
         assert "Hope that helps" in result
+
+    def test_literal_table_token_in_text_is_not_swapped_into_markup(self):
+        block = '```json\n{"type":"film_list","items":[{"title":"Alien","rating":"R","rental_rate":4.99,"length":117}]}\n```'
+        text = f"[click](PAGILATABLETOKEN0) and PAGILATABLETOKEN0\n\n{block}"
+        result = render_ai_message(text)
+        assert result.count("<table") == 1
+        assert 'href="<table' not in result
+        assert "PAGILATABLETOKEN" not in result
+
+
+    def test_nested_token_does_not_reform_after_strip(self):
+        block = '```json\n{"type":"film_list","items":[{"title":"Alien","rating":"R","rental_rate":4.99,"length":117}]}\n```'
+        text = f"PAGILATABLEPAGILATABLETOKENTOKEN0\n\n{block}"
+        result = render_ai_message(text)
+        assert result.count("<table") == 1
+        assert "PAGILATABLETOKEN" not in result
 
 
 class TestMessageListTemplate:

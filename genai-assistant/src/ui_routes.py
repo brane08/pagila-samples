@@ -41,6 +41,13 @@ ThreadId = Annotated[str, PathParam(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
 
 class _SafeRenderer(mistune.HTMLRenderer):
+    def link(self, text, url, title=None):
+        # Model-written links could lead a click to an attacker URL carrying data: show the target as plain text.
+        target = html.escape(url or "")
+        if not target or text == target:
+            return text or target
+        return f"{text} ({target})"
+
     def image(self, text, url, title=None):
         # Remote images auto-load and can leak data through the URL: show the alt text only.
         return html.escape(text or "")
@@ -85,11 +92,14 @@ def render_ai_message(text: str) -> str:
         tables.append(table)
         return f"\n\n{_TABLE_TOKEN}{len(tables) - 1}\n\n"
 
+    # A literal token in model output must not be mistaken for ours.
+    while _TABLE_TOKEN in text:
+        text = text.replace(_TABLE_TOKEN, "")
     processed = _JSON_BLOCK_RE.sub(_replace, text)
     rendered = _markdown(processed)
     for i, table in enumerate(tables):
-        token = f"{_TABLE_TOKEN}{i}"
-        rendered = rendered.replace(f"<p>{token}</p>", table).replace(token, table)
+        # Only our own standalone paragraph is swapped back; never splice markup into inline context.
+        rendered = rendered.replace(f"<p>{_TABLE_TOKEN}{i}</p>", table)
     return rendered
 
 

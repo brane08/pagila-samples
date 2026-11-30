@@ -6,11 +6,11 @@ Counts per state and last-updated date per item file. No items here. Findings in
 |---|---|---|---|---|---|---|---|---|
 | items/design.md | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2026-10-28 |
 | items/feature.md | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2026-10-28 |
-| items/bugs.md | 0 | 0 | 3 | 0 | 2 | 1 | 25 | 2026-10-28 |
-| items/tests.md | 0 | 0 | 0 | 0 | 4 | 0 | 2 | 2026-10-28 |
-| items/archive.md | - | - | - | - | - | - | 26 | 2026-10-28 |
+| items/bugs.md | 0 | 0 | 2 | 0 | 0 | 1 | 19 | 2026-11-30 |
+| items/tests.md | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 2026-11-30 |
+| items/archive.md | - | - | - | - | - | - | 38 | 2026-11-30 |
 
-Other logs: `decisions.md` (DC-001..005), `review.md` (RV-001..007).
+Other logs: `decisions.md` (DC-001..005), `review.md` (RV-001..008).
 
 ## Tracking pattern
 Source: `~/.claude/memory/patterns/tracking-pattern.md`. Rules in force here:

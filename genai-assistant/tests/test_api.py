@@ -11,7 +11,7 @@ import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from langchain_core.messages import HumanMessage, RemoveMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage
 
 import httpx
 import pytest
@@ -247,10 +247,17 @@ class TestChatConfirm:
         _pending_then_idle(m.agent_app)
         resp = await client.post(
             "/chat/confirm/thread-123/stream",
-            json={"approved": True},
+            json={"approved": True, "confirm_id": m._confirm_id([])},
         )
         assert resp.status_code == 200
         assert "text/event-stream" in resp.headers["content-type"]
+
+    async def test_confirm_without_confirm_id_is_422(self, client):
+        import main as m
+
+        _pending_then_idle(m.agent_app)
+        resp = await client.post("/chat/confirm/thread-123/stream", json={"approved": True})
+        assert resp.status_code == 422
 
     async def test_reject_returns_event_stream(self, client):
         import main as m
@@ -258,7 +265,7 @@ class TestChatConfirm:
         _pending_then_idle(m.agent_app)
         resp = await client.post(
             "/chat/confirm/thread-123/stream",
-            json={"approved": False},
+            json={"approved": False, "confirm_id": m._confirm_id([])},
         )
         assert resp.status_code == 200
         events = _parse_sse(resp.text)
@@ -267,7 +274,7 @@ class TestChatConfirm:
     async def test_409_when_no_interrupt_pending(self, client):
         resp = await client.post(
             "/chat/confirm/thread-123/stream",
-            json={"approved": True},
+            json={"approved": True, "confirm_id": "x"},
         )
         assert resp.status_code == 409
 
@@ -284,6 +291,23 @@ class TestChatConfirm:
         m.agent_app.aget_state = AsyncMock(return_value=_PendingState())
         resp = await client.post("/chat", json={"message": "hi", "thread_id": "t1"})
         assert resp.status_code == 409
+
+    async def test_chat_rechecks_pending_under_lock(self, client):
+        """Idle at the endpoint guard, but an interrupt appeared before the lock was taken: no run starts."""
+        import main as m
+
+        calls = []
+
+        async def aget_state(config):
+            calls.append(config)
+            return _IdleState() if len(calls) == 1 else _PendingState()
+
+        m.agent_app.aget_state = aget_state
+        m.agent_app.ainvoke = AsyncMock()
+        resp = await client.post("/chat", json={"message": "hi", "thread_id": "t1"})
+        assert resp.status_code == 409
+        assert len(calls) >= 2
+        m.agent_app.ainvoke.assert_not_called()
 
     async def test_chat_409_when_run_ends_in_interrupt(self, client):
         import main as m
@@ -351,7 +375,7 @@ class TestChatConfirm:
 
         m.agent_app.aget_state = AsyncMock(side_effect=[_PendingState(), _IdleState()])
         m.agent_app.astream_events = MagicMock()
-        resp = await client.post("/chat/confirm/t1/stream", json={"approved": True})
+        resp = await client.post("/chat/confirm/t1/stream", json={"approved": True, "confirm_id": m._confirm_id([])})
         events = _parse_sse(resp.text)
         assert events[-1]["type"] == "error" and events[-1]["code"] == "stale_confirm"
         m.agent_app.astream_events.assert_not_called()
@@ -457,11 +481,13 @@ class TestChatConfirm:
 
         m.agent_app.astream_events = _events
         m.agent_app.aget_state = AsyncMock(
-            side_effect=[_IdleState(), _IdleState(), SimpleNamespace(tasks=[], values={"messages": []})]
+            side_effect=[_IdleState(), _IdleState(), SimpleNamespace(
+                tasks=[], values={"messages": [AIMessage(content="final\n\nWARNING: unverified")]})]
         )
         resp = await client.post("/chat/stream", json={"message": "hi", "thread_id": "rs1"})
-        types = [e["type"] for e in _parse_sse(resp.text)]
-        assert types == ["token", "reset", "token", "done"]
+        events = _parse_sse(resp.text)
+        assert [e["type"] for e in events] == ["token", "reset", "token", "token", "done"]
+        assert events[-2]["content"] == "\n\nWARNING: unverified"
 
     async def test_stream_error_message_is_generic(self, client):
         import main as m
@@ -479,7 +505,7 @@ class TestChatConfirm:
     async def test_503_when_agent_not_ready(self, client_no_agent):
         resp = await client_no_agent.post(
             "/chat/confirm/thread-123/stream",
-            json={"approved": True},
+            json={"approved": True, "confirm_id": "x"},
         )
         assert resp.status_code == 503
 
@@ -1098,11 +1124,11 @@ class TestPrefsHardening:
         pool.acquire = MagicMock(return_value=AsyncMock(
             __aenter__=AsyncMock(return_value=conn), __aexit__=AsyncMock(return_value=None),
         ))
-        old = ToolMessage(content='{"store_id": 9}', tool_call_id="a", name="t")
-        bad = ToolMessage(content='{"email": "not an email; DROP"}', tool_call_id="b", name="t")
+        old = HumanMessage(content="my store is 9")
+        bad = HumanMessage(content="my email is not an email; DROP")
         state = {
-            "messages": [HumanMessage(content="q1"), AIMessage(content=""), old,
-                         HumanMessage(content="q2"), AIMessage(content=""), bad],
+            "messages": [old, AIMessage(content=""), ToolMessage(content="{}", tool_call_id="a", name="t"),
+                         bad, AIMessage(content="")],
             "summary": "", "tool_retry_count": 0, "preferred_store_id": None,
             "customer_email": None, "user_id": "user-1",
         }

@@ -1,12 +1,15 @@
 # Test items
 
+## PARTIAL
+
 ## BACKLOG
-- BACKLOG: enable and run the quarkus-htmx @QuarkusTest REST tests with -Pintegration against a live DB; record the result (see findings/tests.md#TS-002) | logged: 2026-10-28 | started: - | closed: -
-- BACKLOG: rerun Playwright e2e and ui-angular unit specs (needs ng serve on 4200) (see findings/tests.md#TS-004) | logged: 2026-10-28 | started: - | closed: -
-- BACKLOG: data-loader tests: ActorLoader determinism, CLI argument errors, additive load (see findings/tests.md#TS-005) | logged: 2026-10-28 | started: - | closed: -
-- BACKLOG: go-web tests or a smoke test, plus a short README (see findings/tests.md#TS-006) | logged: 2026-10-28 | started: - | closed: -
 
 ## DONE
+- DONE: go-web tests (3) + README + NewRouter extracted + CLAUDE.md Gin wording; tests unrun (no Go installed, install declined) (see findings/tests.md#TS-006) | logged: 2026-10-28 | started: 2026-11-30 | closed: 2026-11-30
+- DONE: ui-angular rerun: typecheck + 31 unit specs pass, Playwright e2e 77/77 pass (see findings/tests.md#TS-004) | logged: 2026-10-28 | started: 2026-11-30 | closed: 2026-11-30
+- DONE: facet views rewritten to skip film_list (schema.sql, applied locally); FilmsResourceTest 9/9 pass on the 500k-film DB (see findings/tests.md#TS-007) | logged: 2026-11-30 | started: 2026-11-30 | closed: 2026-11-30
+- DONE: quarkus-htmx -Pintegration run recorded: 25 REST tests, 24 pass, 1 facets timeout (TS-007); Rentals 404 test no longer assumes id 99999 is missing (see findings/tests.md#TS-002) | logged: 2026-10-28 | started: 2026-11-30 | closed: 2026-11-30
+- DONE: data-loader tests: DataLoaderAppTest 8 + ActorLoaderTest 7 pass; CLI refactored to run(...) with clean errors (see findings/tests.md#TS-005) | logged: 2026-10-28 | started: 2026-11-30 | closed: 2026-11-30
 - DONE: DB-backed genai tool tests rerun after the BG-027 change: 102 passed (film, store, actor, rental, analytics, mcp) (see findings/tests.md#TS-003) | logged: 2026-10-28 | started: 2026-10-28 | closed: 2026-10-28
 - DONE: confirm quarkus-htmx review on JDK 25: mvn and java are Temurin 25.0.3, enforcer requireJavaVersion=25 (see findings/tests.md#TS-001) | logged: 2026-10-26 | started: 2026-10-26 | closed: 2026-10-26
 

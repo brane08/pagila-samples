@@ -3,7 +3,9 @@ package com.github.brane08.pagila.loader;
 import com.github.brane08.pagila.loader.loaders.ActorLoader;
 import io.ebean.Database;
 
+import java.io.PrintStream;
 import java.util.Map;
+import java.util.function.Supplier;
 
 public class DataLoaderApp {
 
@@ -12,33 +14,59 @@ public class DataLoaderApp {
     );
 
     public static void main(String[] args) {
+        int code = run(args, LOADERS, DatabaseBootstrap::open, System.out, System.err);
+        if (code != 0) {
+            System.exit(code);
+        }
+    }
+
+    static int run(String[] args, Map<String, TableLoader> loaders, Supplier<Database> dbSupplier,
+                   PrintStream out, PrintStream err) {
         String table = argValue(args, "--table");
         String countArg = argValue(args, "--count");
         String seedArg = argValue(args, "--seed");
 
         if (table == null || countArg == null) {
-            System.err.println("Usage: --table <name> --count <n> [--seed <n>]");
-            System.err.println("Known tables: " + LOADERS.keySet());
-            System.exit(1);
+            err.println("Usage: --table <name> --count <n> [--seed <n>]");
+            err.println("Known tables: " + loaders.keySet());
+            return 1;
         }
 
-        TableLoader loader = LOADERS.get(table);
+        TableLoader loader = loaders.get(table);
         if (loader == null) {
-            System.err.println("Unknown table '" + table + "'. Known tables: " + LOADERS.keySet());
-            System.exit(1);
+            err.println("Unknown table '" + table + "'. Known tables: " + loaders.keySet());
+            return 1;
         }
 
-        int count = Integer.parseInt(countArg);
-        long seed = seedArg != null ? Long.parseLong(seedArg) : System.nanoTime();
+        int count;
+        long seed;
+        try {
+            count = Integer.parseInt(countArg);
+            seed = seedArg != null ? Long.parseLong(seedArg) : System.nanoTime();
+        } catch (NumberFormatException e) {
+            err.println("--count and --seed must be integers");
+            return 1;
+        }
+        if (count < 0) {
+            err.println("--count must not be negative");
+            return 1;
+        }
 
-        Database db = DatabaseBootstrap.open();
-        int inserted = loader.load(db, count, seed);
-        System.out.println("Inserted " + inserted + " rows into '" + table + "' (seed=" + seed + ")");
+        int inserted;
+        try {
+            Database db = dbSupplier.get();
+            inserted = loader.load(db, count, seed);
+        } catch (RuntimeException e) {
+            err.println("Load into '" + table + "' failed: " + e);
+            return 2;
+        }
+        out.println("Inserted " + inserted + " rows into '" + table + "' (seed=" + seed + ")");
+        return 0;
     }
 
     private static String argValue(String[] args, String flag) {
         for (int i = 0; i < args.length - 1; i++) {
-            if (args[i].equals(flag)) {
+            if (args[i].equals(flag) && !args[i + 1].startsWith("--")) {
                 return args[i + 1];
             }
         }
